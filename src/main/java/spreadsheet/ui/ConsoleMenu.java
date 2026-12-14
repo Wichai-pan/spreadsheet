@@ -19,10 +19,11 @@ public class ConsoleMenu {
             System.out.println("1. New spreadsheet");
             System.out.println("2. Set cell content");
             System.out.println("3. View cell content");
-            System.out.println("4. Show spreadsheet");
-            System.out.println("5. Load spreadsheet");
-            System.out.println("6. Save spreadsheet");
-            System.out.println("7. Save spreadsheet as");
+            System.out.println("4. View cell value");
+            System.out.println("5. Show spreadsheet");
+            System.out.println("6. Load spreadsheet");
+            System.out.println("7. Save spreadsheet");
+            System.out.println("8. Save spreadsheet as");
             System.out.println("0. Exit");
             String option = ask("Option: ");
             try {
@@ -30,10 +31,11 @@ public class ConsoleMenu {
                     case "1" -> newSpreadsheet();
                     case "2" -> setCellContent();
                     case "3" -> viewCellContent();
-                    case "4" -> showSpreadsheet();
-                    case "5" -> load();
-                    case "6" -> save();
-                    case "7" -> saveAs();
+                    case "4" -> viewCellValue();
+                    case "5" -> showSpreadsheet();
+                    case "6" -> load();
+                    case "7" -> save();
+                    case "8" -> saveAs();
                     case "0" -> {
                         if (canDiscardChanges()) {
                             return;
@@ -59,7 +61,7 @@ public class ConsoleMenu {
         String current = sheet.getContent(coordinate);
         System.out.println("Current content: " + (current.isEmpty() ? "(empty)" : current));
         sheet.setContent(coordinate, ask("New content: "));
-        System.out.println(coordinate + " updated");
+        System.out.println(coordinate + " updated. Value: " + sheet.getValue(coordinate));
     }
 
     private void viewCellContent() {
@@ -67,24 +69,47 @@ public class ConsoleMenu {
         String content = sheet.getContent(coordinate);
         System.out.println(coordinate + ": " + (content.isEmpty() ? "(empty)" : content));
     }
+    private void viewCellValue() {
+        Coordinate coordinate = Coordinate.parse(ask("Cell: "));
+        String value = sheet.getValue(coordinate);
+        System.out.println(coordinate + " = " + (value.isEmpty() ? "(empty)" : value));
+    }
 
     private void showSpreadsheet() {
         if (sheet.isEmpty()) {
             System.out.println("The spreadsheet is empty");
             return;
         }
-        System.out.printf("%-5s", "");
-        for (int column = 1; column <= sheet.getLastColumn(); column++) {
-            System.out.printf("%-12s", Coordinate.columnName(column));
+
+        int lastRow = sheet.getLastRow();
+        int lastColumn = sheet.getLastColumn();
+        int rowWidth = String.valueOf(lastRow).length() + 2;
+
+        int[] widths = new int[lastColumn + 1];
+        for (int column = 1; column <= lastColumn; column++) {
+            widths[column] = Coordinate.columnName(column).length();
+            for (int row = 1; row <= lastRow; row++) {
+                widths[column] = Math.max(widths[column], sheet.getValue(new Coordinate(column, row)).length());
+            }
+        }
+
+        System.out.print(pad("", rowWidth));
+        for (int column = 1; column <= lastColumn; column++) {
+            System.out.print(pad(Coordinate.columnName(column), widths[column] + 2));
         }
         System.out.println();
-        for (int row = 1; row <= sheet.getLastRow(); row++) {
-            System.out.printf("%-5d", row);
-            for (int column = 1; column <= sheet.getLastColumn(); column++) {
-                System.out.printf("%-12s", sheet.getContent(new Coordinate(column, row)));
+        for (int row = 1; row <= lastRow; row++) {
+            System.out.print(pad(String.valueOf(row), rowWidth));
+            for (int column = 1; column <= lastColumn; column++) {
+                System.out.print(pad(sheet.getValue(new Coordinate(column, row)), widths[column] + 2));
             }
             System.out.println();
         }
+
+    }
+
+    private String pad(String text, int width) {
+        return text + " ".repeat(width - text.length());
     }
 
     private void load() {

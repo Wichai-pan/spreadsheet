@@ -33,7 +33,11 @@ public class S2VFile {
                 if (field.trim().startsWith("=")) {
                     field = field.replace(',', ';');
                 }
-                sheet.setContent(new Coordinate(j + 1, i + 1), field);
+                try {
+                    sheet.setContent(new Coordinate(j + 1, i + 1), field);
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("Line " + (i + 1) + ", column " + (j + 1) + ": " + e.getMessage());
+                }
             }
         }
         sheet.markSaved();
